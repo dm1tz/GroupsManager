@@ -8,6 +8,7 @@ using SteamKit2;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System;
 
@@ -17,7 +18,7 @@ internal static class Commands {
 	internal static bool JoinGroupChat => GroupsManagerPlugin.Config?.JoinGroupChat ?? GroupsManagerConfig.DefaultJoinGroupChat;
 	internal static bool LeaveGroupChat => GroupsManagerPlugin.Config?.LeaveGroupChat ?? GroupsManagerConfig.DefaultLeaveGroupChat;
 
-	internal static async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamID = 0) {
+	internal static async Task<string?> OnBotCommand(Bot bot, EBotUserAccess access, string message, string[] args, ulong steamID = 0, CancellationToken cancellationToken = default) {
 		switch (args.Length) {
 			case 1:
 				switch (args[0].ToUpperInvariant()) {
@@ -58,11 +59,11 @@ internal static class Commands {
 		}
 	}
 
-	private async static Task<string?> ResponseJoinGroup(EAccess access, Bot bot, string groupIDsText) {
+	private async static Task<string?> ResponseJoinGroup(EBotUserAccess access, Bot bot, string groupIDsText) {
 		ArgumentException.ThrowIfNullOrEmpty(groupIDsText);
 
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		HashSet<ulong>? groupIDs = ParseGroupIDs(groupIDsText);
@@ -76,7 +77,7 @@ internal static class Commands {
 		return bot.Commands.FormatBotResponse(result);
 	}
 
-	private static async Task<string?> ResponseJoinGroup(EAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
+	private static async Task<string?> ResponseJoinGroup(EBotUserAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
 
 		if ((steamID != 0) && !new SteamID(steamID).IsIndividualAccount) {
@@ -86,7 +87,7 @@ internal static class Commands {
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => ResponseJoinGroup(Interaction.Commands.GetProxyAccess(bot, access, steamID), bot, groupIDsText))).ConfigureAwait(false);
@@ -96,11 +97,11 @@ internal static class Commands {
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private async static Task<string?> ResponseLeaveGroup(EAccess access, Bot bot, string groupIDsText) {
+	private async static Task<string?> ResponseLeaveGroup(EBotUserAccess access, Bot bot, string groupIDsText) {
 		ArgumentException.ThrowIfNullOrEmpty(groupIDsText);
 
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		HashSet<ulong>? groupIDs = ParseGroupIDs(groupIDsText);
@@ -114,7 +115,7 @@ internal static class Commands {
 		return bot.Commands.FormatBotResponse(result);
 	}
 
-	private static async Task<string?> ResponseLeaveGroup(EAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
+	private static async Task<string?> ResponseLeaveGroup(EBotUserAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
 
 		if ((steamID != 0) && !new SteamID(steamID).IsIndividualAccount) {
@@ -124,7 +125,7 @@ internal static class Commands {
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => Task.Run(() => ResponseLeaveGroup(Interaction.Commands.GetProxyAccess(bot, access, steamID), bot, groupIDsText)))).ConfigureAwait(false);
@@ -134,9 +135,9 @@ internal static class Commands {
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private async static Task<string?> ResponseLeaveAllGroups(EAccess access, Bot bot) {
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+	private async static Task<string?> ResponseLeaveAllGroups(EBotUserAccess access, Bot bot) {
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		string result = await GroupHandler.LeaveAllGroups(bot).ConfigureAwait(false);
@@ -144,7 +145,7 @@ internal static class Commands {
 		return bot.Commands.FormatBotResponse(result);
 	}
 
-	private static async Task<string?> ResponseLeaveAllGroups(EAccess access, string botNames, ulong steamID = 0) {
+	private static async Task<string?> ResponseLeaveAllGroups(EBotUserAccess access, string botNames, ulong steamID = 0) {
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
 
 		if ((steamID != 0) && !new SteamID(steamID).IsIndividualAccount) {
@@ -154,7 +155,7 @@ internal static class Commands {
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => Task.Run(() => ResponseLeaveAllGroups(Interaction.Commands.GetProxyAccess(bot, access, steamID), bot)))).ConfigureAwait(false);
@@ -164,11 +165,11 @@ internal static class Commands {
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private async static Task<string?> ResponseJoinGroupChat(EAccess access, Bot bot, string groupIDsText) {
+	private async static Task<string?> ResponseJoinGroupChat(EBotUserAccess access, Bot bot, string groupIDsText) {
 		ArgumentException.ThrowIfNullOrEmpty(groupIDsText);
 
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		HashSet<ulong>? groupIDs = ParseGroupIDs(groupIDsText);
@@ -182,7 +183,7 @@ internal static class Commands {
 		return bot.Commands.FormatBotResponse(result);
 	}
 
-	private static async Task<string?> ResponseJoinGroupChat(EAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
+	private static async Task<string?> ResponseJoinGroupChat(EBotUserAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
 
 		if ((steamID != 0) && !new SteamID(steamID).IsIndividualAccount) {
@@ -192,7 +193,7 @@ internal static class Commands {
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => Task.Run(() => ResponseJoinGroupChat(Interaction.Commands.GetProxyAccess(bot, access, steamID), bot, groupIDsText)))).ConfigureAwait(false);
@@ -202,11 +203,11 @@ internal static class Commands {
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private async static Task<string?> ResponseLeaveGroupChat(EAccess access, Bot bot, string groupIDsText) {
+	private async static Task<string?> ResponseLeaveGroupChat(EBotUserAccess access, Bot bot, string groupIDsText) {
 		ArgumentException.ThrowIfNullOrEmpty(groupIDsText);
 
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		HashSet<ulong>? groupIDs = ParseGroupIDs(groupIDsText);
@@ -220,7 +221,7 @@ internal static class Commands {
 		return bot.Commands.FormatBotResponse(result);
 	}
 
-	private static async Task<string?> ResponseLeaveGroupChat(EAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
+	private static async Task<string?> ResponseLeaveGroupChat(EBotUserAccess access, string botNames, string groupIDsText, ulong steamID = 0) {
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
 
 		if ((steamID != 0) && !new SteamID(steamID).IsIndividualAccount) {
@@ -230,7 +231,7 @@ internal static class Commands {
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => Task.Run(() => ResponseLeaveGroupChat(Interaction.Commands.GetProxyAccess(bot, access, steamID), bot, groupIDsText)))).ConfigureAwait(false);
@@ -240,9 +241,9 @@ internal static class Commands {
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private async static Task<string?> ResponseLeaveAllGroupChats(EAccess access, Bot bot) {
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+	private async static Task<string?> ResponseLeaveAllGroupChats(EBotUserAccess access, Bot bot) {
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		string result = await GroupHandler.LeaveAllChatRoomGroups(bot).ConfigureAwait(false);
@@ -250,7 +251,7 @@ internal static class Commands {
 		return bot.Commands.FormatBotResponse(result);
 	}
 
-	private static async Task<string?> ResponseLeaveAllGroupChats(EAccess access, string botNames, ulong steamID = 0) {
+	private static async Task<string?> ResponseLeaveAllGroupChats(EBotUserAccess access, string botNames, ulong steamID = 0) {
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
 
 		if ((steamID != 0) && !new SteamID(steamID).IsIndividualAccount) {
@@ -260,7 +261,7 @@ internal static class Commands {
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Owner ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => Task.Run(() => ResponseLeaveAllGroupChats(Interaction.Commands.GetProxyAccess(bot, access, steamID), bot)))).ConfigureAwait(false);
@@ -270,8 +271,8 @@ internal static class Commands {
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private static string? ResponseVersion(EAccess access) {
-		return access >= EAccess.FamilySharing ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotVersion, nameof(GroupsManagerPlugin), typeof(GroupsManagerPlugin).Assembly.GetName().Version)) : null;
+	private static string? ResponseVersion(EBotUserAccess access) {
+		return access >= EBotUserAccess.FamilySharing ? Interaction.Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotVersion, nameof(GroupsManagerPlugin), typeof(GroupsManagerPlugin).Assembly.GetName().Version)) : null;
 	}
 
 	private static HashSet<ulong>? ParseGroupIDs(string groupIDsText) {

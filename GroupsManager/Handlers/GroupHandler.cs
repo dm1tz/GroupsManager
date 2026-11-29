@@ -116,7 +116,7 @@ internal static class GroupHandler {
 	}
 
 	internal static async Task<string> JoinChatRoomGroup(Bot bot, IReadOnlyCollection<ulong> groupIDs) {
-		ChatRoomHandler? chatRoomHandler = bot.GetHandler<ChatRoomHandler>();
+		ChatRoomHandler? chatRoomHandler = bot.GetRequiredHandler<ChatRoomHandler>();
 
 		if (chatRoomHandler == null) {
 			throw new InvalidOperationException(nameof(chatRoomHandler));
@@ -157,7 +157,7 @@ internal static class GroupHandler {
 	}
 
 	internal static async Task<string> LeaveChatRoomGroup(Bot bot, IReadOnlyCollection<ulong> groupIDs) {
-		ChatRoomHandler? chatRoomHandler = bot.GetHandler<ChatRoomHandler>();
+		ChatRoomHandler? chatRoomHandler = bot.GetRequiredHandler<ChatRoomHandler>();
 
 		if (chatRoomHandler == null) {
 			throw new InvalidOperationException(nameof(chatRoomHandler));
@@ -202,7 +202,7 @@ internal static class GroupHandler {
 	}
 
 	internal static async Task<string> LeaveAllChatRoomGroups(Bot bot) {
-		ChatRoomHandler? chatRoomHandler = bot.GetHandler<ChatRoomHandler>();
+		ChatRoomHandler? chatRoomHandler = bot.GetRequiredHandler<ChatRoomHandler>();
 
 		if (chatRoomHandler == null) {
 			throw new InvalidOperationException(nameof(chatRoomHandler));
@@ -264,7 +264,7 @@ internal static class GroupHandler {
 			{ "steamids[]", groupID.ToString(CultureInfo.InvariantCulture) }
 		};
 
-		return await archiWebHandler.UrlPostWithSession(request, headers, data, referer, session: ESession.Lowercase).ConfigureAwait(false);
+		return await archiWebHandler.UrlPostWithSession(request, headers, data, referer, session: EWebSessionFormat.Lowercase).ConfigureAwait(false);
 	}
 
 	// https://github.com/SteamRE/SteamKit/issues/87
